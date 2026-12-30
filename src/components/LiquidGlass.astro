@@ -1,11 +1,11 @@
 ---
 interface Props {
-  kind: 'nav' | 'mode' | 'scene' | 'handle';
+  kind: 'nav' | 'handle';
 }
 const { kind } = Astro.props;
 const id = 'glass-' + kind;
 const [edge, displacement, dispersion] = {
-  nav: [9, 6, 0.25], mode: [6, 4, 0.2], scene: [6, 4, 0.2], handle: [7, 8, 0.5],
+  nav: [9, 6, 0.25], handle: [7, 8, 0.5],
 }[kind];
 ---
 

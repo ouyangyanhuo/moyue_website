@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import LiquidGlass from './LiquidGlass.astro';
+import SegmentLens from './SegmentLens.astro';
 import type { SiteCopy } from '../data/i18n';
 
 interface Props {
@@ -26,13 +27,15 @@ const { copy } = Astro.props;
 
     <div class="nav-controls">
       <div class="segmented" style="--count:2" role="group" aria-label={copy.nav.modeLabel}>
-        <span class="selection"><LiquidGlass kind="mode" /></span>
-        <button type="button" data-set-mode="paper" aria-pressed="true">
-          <Icon name="paper" size={16} />{copy.nav.modePaper}
-        </button>
-        <button type="button" data-set-mode="ink" aria-pressed="false">
-          <Icon name="ink" size={16} />{copy.nav.modeInk}
-        </button>
+        <SegmentLens id="mode-lens" />
+        <div class="segment-options">
+          <button type="button" data-set-mode="paper" aria-pressed="true">
+            <Icon name="paper" size={16} />{copy.nav.modePaper}
+          </button>
+          <button type="button" data-set-mode="ink" aria-pressed="false">
+            <Icon name="ink" size={16} />{copy.nav.modeInk}
+          </button>
+        </div>
       </div>
       <button type="button" class="ctrl-btn" id="scheme-toggle" aria-label={copy.nav.schemeLabel} title={copy.nav.schemeLabel}>
         <span class="sun"><Icon name="sun" /></span>
@@ -49,7 +52,8 @@ const { copy } = Astro.props;
 </header>
 
 <script>
-  import { root, reduced, animated, followLight, select, decode } from '../lib/motion';
+  import { root, reduced, animated, followLight, decode } from '../lib/motion';
+  import { bindSegments } from '../lib/segments';
   import { REAL_SHOTS } from '../data/screenshots';
 
   const bar = document.querySelector<HTMLElement>('.header-shell')!;
@@ -67,8 +71,7 @@ const { copy } = Astro.props;
   reduced.addEventListener('change', fold);
 
   function sync() {
-    const { mode, scheme } = root.dataset;
-    for (const button of modeButtons) button.ariaPressed = String(button.dataset.setMode === mode);
+    const { scheme } = root.dataset;
     toggle.ariaPressed = String(scheme === 'dark');
     document.getElementById('moyue-theme-color')!.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
     fold();
@@ -86,7 +89,7 @@ const { copy } = Astro.props;
     sync();
   }
 
-  modeButtons.forEach(button => button.addEventListener('click', () => {
+  const setMode = bindSegments(modeButtons, button => {
     const next = button.dataset.setMode!;
     if (next === root.dataset.mode) return;
     change++;
@@ -100,9 +103,9 @@ const { copy } = Astro.props;
       void bar.offsetWidth;
       timer = window.setTimeout(() => delete root.dataset.changing, 420);
     }
-    select(button);
     apply('mode', next);
-  }));
+  });
+  setMode(root.dataset.mode === 'ink' ? 1 : 0);
 
   toggle.addEventListener('click', async () => {
     const ticket = ++change;

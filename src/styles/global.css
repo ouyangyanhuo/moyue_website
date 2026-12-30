@@ -129,50 +129,48 @@ body::after {
 
 .btn-primary:active { transform: scale(0.98); }
 
-/* 两处选择器共享同一块移动的选中背景。 */
+/* 按钮和命中区域保持原位，只对内容层做局部折射。 */
 .segmented {
   position: relative;
-  z-index: 0;
+  isolation: isolate;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.segment-options {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: inherit;
 }
 
-.segmented > button {
+.segment-options button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   border-radius: inherit;
-  color: var(--ink-muted);
+  color: color-mix(in srgb, var(--ink-muted) 80%, var(--ink));
   min-width: 44px;
   height: 44px;
   transition: color var(--motion-fast);
 }
 
-.segmented > button:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
-
-.selection {
-  position: absolute;
-  z-index: -1;
-  inset: 2px auto 2px 2px;
-  width: calc(100% / var(--count) - 4px);
-  transform: translateX(calc(var(--position, 0) * (100% + 4px)));
-  border-radius: inherit;
-  pointer-events: none;
-  transition: transform 320ms cubic-bezier(.2,.84,.28,1.06), scale 180ms;
-}
-
-.segmented:active .selection { scale: .97; }
-.segmented:has(button:nth-of-type(2)[aria-pressed="true"]) { --position: 1; }
-.segmented:has(button:nth-of-type(3)[aria-pressed="true"]) { --position: 2; }
-.segmented:has(button:nth-of-type(4)[aria-pressed="true"]) { --position: 3; }
-
-:root[data-mode="ink"] .selection { background: var(--ink); }
-:root[data-mode="ink"] .segmented button[aria-pressed="true"] { color: var(--bg); }
+.segment-options button:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
+.segment-options button[aria-pressed="true"] { cursor: grab; }
+.segmented[data-dragging] button { cursor: grabbing; color: var(--ink); }
 :root[data-mode="ink"] .segmented { outline: 1px solid var(--hairline); }
+:root[data-mode="ink"] .segmented:not([data-dragging]) button[aria-pressed="true"] { color: var(--bg); }
+:root[data-mode="ink"] .segmented[data-dragging] .selection {
+  background: var(--hairline);
+  outline: 1px solid var(--ink);
+  opacity: .55;
+}
 
 :root[data-mode="ink"]:not([data-changing]) *,
 :root[data-mode="ink"]:not([data-changing]) *::before,
@@ -181,7 +179,7 @@ body::after {
   transition: none !important;
 }
 
-:root[data-changing] :is(body, .btn-primary, .segmented, .selection, .gallery-frame, .device-comparator, .header-shell, .hero-icon) {
+:root[data-changing] :is(body, .btn-primary, .segmented, .gallery-frame, .device-comparator, .header-shell, .hero-icon) {
   transition: color 220ms, background-color 300ms, border-radius 260ms, box-shadow 220ms, transform 320ms cubic-bezier(.2,.84,.28,1.06);
 }
 
@@ -221,9 +219,4 @@ body::after {
     .product { --lift: 18px; animation: arrive 640ms 80ms cubic-bezier(.22,1,.36,1) backwards; }
     .site-header { --lift: 0px; animation: arrive 420ms 180ms ease-out backwards; }
   }
-}
-
-:root[data-mode="ink"] .segmented:active .selection { scale: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .segmented:active .selection { scale: 1; }
 }

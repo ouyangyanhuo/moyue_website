@@ -32,8 +32,8 @@ export const REAL_SHOTS = {
   },
   editor: {
     paperLight: '/assets/screenshots/editor-paper-light.webp',
-    paperDark: '/assets/screenshots/editor-paper-light.webp',
+    paperDark: '/assets/screenshots/editor-paper-dark.webp',
     inkLight: '/assets/screenshots/editor-ink-light.webp',
-    inkDark: '/assets/screenshots/editor-ink-light.webp',
+    inkDark: '/assets/screenshots/editor-ink-dark.webp',
   },
 } satisfies Record<string, FourStateShot>;

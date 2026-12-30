@@ -1,6 +1,7 @@
 ---
 import '../styles/theme.css';
 import '../styles/global.css';
+import OpenGraph from '../components/OpenGraph.astro';
 import type { Locale, SiteCopy } from '../data/i18n';
 
 interface Props {
@@ -28,11 +29,7 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
     <link rel="alternate" hreflang="en" href={`${siteUrl}/en/`} />
     <link rel="alternate" hreflang="x-default" href={`${siteUrl}/`} />
 
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={copy.title} />
-    <meta property="og:description" content={copy.description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content={`${siteUrl}/assets/branding/launcher_icon.webp`} />
+    <OpenGraph {locale} {copy} {canonicalUrl} />
 
     <script is:inline>
       (function () {

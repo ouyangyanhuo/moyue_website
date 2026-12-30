@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import LiquidGlass from './LiquidGlass.astro';
+import SegmentLens from './SegmentLens.astro';
 import type { SiteCopy } from '../data/i18n';
 import { REAL_SHOTS } from '../data/screenshots';
 
@@ -30,27 +31,29 @@ const initialScene = cmp.scenes[0].id;
   <div class="stage-controls">
     <span>{cmp.paperLabel}</span>
     <div class="segmented" style="--count:4" role="group" aria-label={cmp.sceneLabel}>
-      <span class="selection"><LiquidGlass kind="scene" /></span>
-      {cmp.scenes.map((scene, idx) => (
-        <button type="button" title={scene.label} aria-label={scene.label}
-                aria-pressed={idx === 0 ? 'true' : 'false'} data-cmp-scene={scene.id}>
-          <Icon name={scene.id} />
-        </button>
-      ))}
+      <SegmentLens id="scene-lens" />
+      <div class="segment-options">
+        {cmp.scenes.map((scene, idx) => (
+          <button type="button" title={scene.label} aria-label={scene.label}
+                  aria-pressed={idx === 0 ? 'true' : 'false'} data-cmp-scene={scene.id}>
+            <Icon name={scene.id} />
+          </button>
+        ))}
+      </div>
     </div>
     <span>{cmp.inkLabel}</span>
   </div>
 </div>
 
 <script>
-  import { animated, decode, finePointer, followLight, root, select } from '../lib/motion';
+  import { animated, decode, finePointer, root } from '../lib/motion';
+  import { bindSegments } from '../lib/segments';
   import { REAL_SHOTS } from '../data/screenshots';
 
   const box = document.getElementById('real-comparator')!;
   const handle = document.getElementById('cmp-handle')!;
   const pair = box.querySelector<HTMLElement>('.pair')!;
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cmp-scene]'));
-  followLight(buttons[0].parentElement!);
   let revision = 0;
   let active = 0;
   let outgoing: HTMLElement | undefined;
@@ -67,7 +70,7 @@ const initialScene = cmp.scenes[0].id;
     try {
       await Promise.all(sources.map(decode));
     } catch {
-      if (ticket === revision) select(buttons[active]);
+      if (ticket === revision) setScene(active);
       return;
     }
     if (revision !== ticket) return;
@@ -90,10 +93,7 @@ const initialScene = cmp.scenes[0].id;
     box.dataset.scene = scene;
   }
 
-  buttons.forEach((button, index) => button.addEventListener('click', () => {
-    select(button);
-    show(index);
-  }));
+  const setScene = bindSegments(buttons, (_, index) => show(index));
   const refresh = () => show(buttons.findIndex(b => b.ariaPressed === 'true'));
   addEventListener('moyue:themechange', refresh);
   refresh();

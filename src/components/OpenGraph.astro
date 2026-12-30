@@ -1,0 +1,38 @@
+---
+import zhCard from '../assets/share-zh-cn.jpg';
+import enCard from '../assets/share-en.jpg';
+import type { Locale, SiteCopy } from '../data/i18n';
+
+interface Props {
+  locale: Locale;
+  copy: SiteCopy;
+  canonicalUrl: string;
+}
+
+const { locale, copy, canonicalUrl } = Astro.props;
+const isChinese = locale === 'zh-cn';
+const card = isChinese ? zhCard : enCard;
+const imageUrl = new URL(card.src, canonicalUrl).href;
+const imageAlt = isChinese
+  ? '墨阅的纸模式书库与夜间墨模式写作界面'
+  : 'Moyue’s Paper Mode library and dark Ink Mode editor';
+---
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={copy.brandName} />
+<meta property="og:locale" content={isChinese ? 'zh_CN' : 'en_US'} />
+<meta property="og:locale:alternate" content={isChinese ? 'en_US' : 'zh_CN'} />
+<meta property="og:title" content={copy.title} />
+<meta property="og:description" content={copy.description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content={String(card.width)} />
+<meta property="og:image:height" content={String(card.height)} />
+<meta property="og:image:alt" content={imageAlt} />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={copy.title} />
+<meta name="twitter:description" content={copy.description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={imageAlt} />

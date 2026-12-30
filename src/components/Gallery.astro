@@ -78,7 +78,6 @@ const { copy } = Astro.props;
     current = target = index;
     photo.src = thumbs[index].src;
     photo.alt = thumbs[index].alt;
-    photo.dataset.editor = String(cards[index].dataset.shot === 'editor');
     caption.textContent = cards[index].nextElementSibling!.textContent;
   }
 
@@ -209,8 +208,6 @@ const { copy } = Astro.props;
     font-weight: 550;
   }
   :global([data-mode="ink"]) .gallery-frame { box-shadow: 0 0 0 1px var(--hairline-strong); }
-  :global([data-scheme="dark"]) [data-shot="editor"] img,
-  :global([data-scheme="dark"]) [data-editor="true"] { filter: brightness(.84) contrast(1.04); }
 
   :global(html:has(#preview[open])) { overflow: hidden; }
   dialog {

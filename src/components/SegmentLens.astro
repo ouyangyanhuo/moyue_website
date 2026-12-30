@@ -1,0 +1,78 @@
+---
+interface Props { id: string; }
+const { id } = Astro.props;
+---
+
+<span class="selection" aria-hidden="true">
+  <svg width="0" height="0" focusable="false">
+    <defs>
+      <filter id={id} x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
+        <feFlood flood-color="#808080" result="flat" />
+        <feImage preserveAspectRatio="none" result="lens" />
+        <feMerge result="surface">
+          <feMergeNode in="flat" />
+          <feMergeNode in="lens" />
+        </feMerge>
+        <feDisplacementMap in="SourceGraphic" in2="surface" xChannelSelector="R" yChannelSelector="G" scale="0" />
+      </filter>
+    </defs>
+  </svg>
+</span>
+
+<style>
+  .selection {
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: calc(100% / var(--count) - 6px);
+    transform: translate3d(calc(var(--position, 0) * (100% + 6px)), var(--drift, 0px), 0)
+      scale(var(--sx, 1), var(--sy, 1));
+    pointer-events: none;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--surface) calc(94% - 82% * var(--lift, 0)), transparent);
+    box-shadow:
+      0 1px 3px #1119131a,
+      0 calc(1px + 6px * var(--lift, 0)) calc(4px + 10px * var(--lift, 0)) -3px #10140f38;
+  }
+
+  /* 抬起时中央逐渐透明，曲面边缘接住来自手指方向的光。 */
+  .selection::before, .selection::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: var(--lift, 0);
+  }
+  .selection::before {
+    backdrop-filter: blur(1.5px) saturate(108%);
+    -webkit-backdrop-filter: blur(1.5px) saturate(108%);
+    background: radial-gradient(ellipse 54% 30% at var(--glint, 35%) 0%, #ffffffa8, transparent);
+    box-shadow: inset 0 0 2px #0002, inset 0 -2px 4px #fff5;
+  }
+  @supports (mask-composite: exclude) {
+    .selection::after {
+      padding: 1.3px;
+      background: conic-gradient(from var(--angle, -40deg), white, #fff3 13%, #0001 28%, white 46%, #fff1 67%, #0001 82%, white);
+      mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+      mask-composite: exclude;
+    }
+  }
+
+  :global([data-scheme="dark"]) .selection {
+    background-color: color-mix(in srgb, #a5aea7 calc(24% - 16% * var(--lift, 0)), transparent);
+  }
+  :global([data-scheme="dark"]) .selection::before,
+  :global([data-scheme="dark"]) .selection::after { opacity: calc(.62 * var(--lift, 0)); }
+  :global([data-changing="mode"]) .selection {
+    transition: border-radius 260ms, box-shadow 220ms;
+  }
+  :global([data-mode="ink"]) .selection {
+    background: color-mix(in srgb, var(--ink) calc(100% - 87% * var(--lift, 0)), transparent);
+    box-shadow: none;
+  }
+  :global([data-mode="ink"]:not([data-changing])) .selection::before,
+  :global([data-mode="ink"]:not([data-changing])) .selection::after { display: none; }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :global([data-mode="paper"]) .selection { background: var(--surface); outline: 1px solid var(--hairline-strong); }
+    .selection::before, .selection::after { display: none; }
+  }
+</style>
