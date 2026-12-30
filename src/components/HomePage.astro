@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from './Icon.astro';
+import LiquidGlass from './LiquidGlass.astro';
 import Navbar from './Navbar.astro';
 import RealComparator from './RealComparator.astro';
 import { COPY, type Locale } from '../data/i18n';
@@ -20,52 +22,39 @@ const release = await getLatestRelease();
   <Navbar copy={copy} />
 
   <main id="main-content">
-    <!-- Hero Poster + Real-Device Drag Comparator -->
     <section class="hero">
-      <div class="container">
+      <div class="container hero-layout">
         <div class="hero-head">
-          <img
-            src="/assets/branding/launcher_icon.webp"
-            alt={copy.brandName}
-            width="64"
-            height="64"
-            class="hero-icon"
-          />
-
-          <h1 class="hero-title">{copy.hero.headline}</h1>
-
-          <ul class="hero-formats" aria-label="Supported formats">
-            {copy.hero.formats.map((fmt) => (
-              <li>{fmt}</li>
-            ))}
+          <h1 class="hero-title">
+            <img src="/assets/branding/launcher_icon.webp" alt="" width="84" height="84" class="hero-icon" />
+            {copy.brandName}
+          </h1>
+          <p class="hero-line">{copy.hero.headline}</p>
+          <ul class="hero-formats">
+            {copy.hero.formats.map((fmt) => <li>{fmt}</li>)}
           </ul>
 
-          <div class="hero-cta-row">
-            <a
-              class="btn btn-primary"
-              href={release.assets.arm64.downloadUrl}
-              data-release-link="arm64"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12"></path>
-                <path d="m7 10 5 5 5-5"></path>
-                <path d="M5 21h14"></path>
-              </svg>
-              <span>{copy.hero.primaryCta}</span>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href={release.assets.arm64.downloadUrl} data-release-link="arm64">
+              <Icon name="download" size={18} />
+              {copy.hero.primaryCta}
             </a>
-
-            <div class="hero-sub-links">
-              <a href="#download" class="tabular" data-release-version>{release.tagName}</a>
-              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">{copy.hero.githubLink}</a>
-            </div>
+            <a class="repo-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer"
+               title={copy.hero.githubLink} aria-label={copy.hero.githubLink}>
+              <LiquidGlass id="repo-glass" />
+              <Icon name="github" size={22} />
+            </a>
           </div>
+          <a class="version-link tabular" href="#download">
+            <span data-release-version>{release.tagName}</span>
+            <Icon name="more" size={15} />
+          </a>
         </div>
-
         <RealComparator copy={copy} />
       </div>
     </section>
 
-    <!-- Real-Device Four-Screen Gallery -->
+
     <section class="gallery-section">
       <div class="container">
         <h2 class="quiet-heading">{copy.gallery.title}</h2>
@@ -88,52 +77,15 @@ const release = await getLatestRelease();
                   data-theme-shot={item.id}
                 />
               </button>
-              <figcaption class="gallery-meta">
-                <span class="gallery-title">{item.title}</span>
-                <span class="gallery-caption">{item.caption}</span>
-              </figcaption>
+              <figcaption class="gallery-title">{item.title}</figcaption>
             </figure>
           ))}
         </div>
       </div>
     </section>
 
-    <!-- Four Quiet Principles (No boxes, no essays) -->
-    <section class="principles-section">
-      <div class="container">
-        <div class="principles-grid">
-          {copy.principles.items.map((item) => (
-            <div class="principle-item">
-              <div class="principle-title">{item.title}</div>
-              <div class="principle-sub">{item.sub}</div>
-            </div>
-          ))}
-        </div>
-
-        <div class="principles-link-row">
-          <a
-            href={`${GITHUB_URL}/blob/main/docs/moyue-format-v2.md`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span>{copy.principles.docsLink}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Clean Centered Download -->
     <section class="download-section" id="download">
       <div class="container download-inner">
-        <img
-          src="/assets/branding/launcher_icon.webp"
-          alt=""
-          width="52"
-          height="52"
-          class="download-icon"
-        />
-
         <h2 class="download-title">{copy.download.title}</h2>
         <p class="download-req">{copy.download.requirement}</p>
 
@@ -143,11 +95,7 @@ const release = await getLatestRelease();
             href={release.assets.arm64.downloadUrl}
             data-release-link="arm64"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12"></path>
-              <path d="m7 10 5 5 5-5"></path>
-              <path d="M5 21h14"></path>
-            </svg>
+            <Icon name="download" size={18} />
             <span>{copy.download.primaryCta}</span>
           </a>
 
@@ -158,7 +106,7 @@ const release = await getLatestRelease();
         </div>
 
         <details class="more-builds">
-          <summary>{copy.download.moreSummary}</summary>
+          <summary>{copy.download.moreSummary}<Icon name="more" size={16} /></summary>
           <div class="more-list">
             {copy.download.builds.map((b) => {
               const asset = release.assets[b.key];
@@ -205,7 +153,7 @@ const release = await getLatestRelease();
   <!-- Clean Full-Height Image Lightbox -->
   <div class="lightbox" id="shot-lightbox" hidden>
     <button type="button" class="lightbox-close" id="lightbox-close" aria-label={copy.gallery.closeLightbox}>
-      ×
+      <Icon name="close" />
     </button>
     <img id="lightbox-img" src="" alt="" />
   </div>
@@ -338,79 +286,168 @@ const release = await getLatestRelease();
 </script>
 
 <style>
-  /* Hero Poster */
   .hero {
-    padding-block: clamp(32px, 5vw, 68px) clamp(56px, 8vw, 110px);
+    position: relative;
+    isolation: isolate;
+    margin-top: -86px;
+    padding: 112px 0 78px;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('/assets/textures/river.webp') center / max(100%, 1020px) 100% no-repeat;
+    mask-image: linear-gradient(#000 0% 84%, transparent);
+    pointer-events: none;
+  }
+
+  :global(:root[data-scheme="dark"]) .hero::before {
+    filter: invert(1) grayscale(1);
+    opacity: 0.36;
+  }
+
+  :global(:root[data-mode="ink"]) .hero::before {
+    filter: grayscale(1);
+    opacity: 0.48;
+  }
+
+  :global(:root[data-mode="ink"][data-scheme="dark"]) .hero::before {
+    filter: invert(1) grayscale(1);
+    opacity: 0.26;
+  }
+
+  .hero-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    min-height: min(78svh, 860px);
+    max-width: 1080px;
   }
 
   .hero-head {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    margin-bottom: clamp(40px, 5.5vw, 68px);
-  }
-
-  .hero-icon {
-    width: 64px;
-    height: 64px;
-    border-radius: 17px;
-    margin-bottom: 24px;
-    box-shadow: 0 12px 30px rgba(30, 35, 32, 0.12);
-    border: 1px solid var(--hairline);
-  }
-
-  :global(:root[data-mode="ink"]) .hero-icon {
-    border-radius: 6px;
-    box-shadow: none;
-    filter: grayscale(1) contrast(1.1);
+    padding: 0 0 52px clamp(22px, 5vw, 80px);
   }
 
   .hero-title {
-    margin: 0 0 18px;
-    font-family: var(--font-display);
-    font-size: clamp(2.35rem, 5.4vw, 4.1rem);
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: var(--tracking-display);
-    color: var(--ink);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.28em;
+    font: 600 clamp(3.5rem, 5.6vw, 5.25rem)/1.12 var(--font-serif);
+    letter-spacing: 0.055em;
+  }
+
+  :global(html[lang="en"]) .hero-title {
+    letter-spacing: -0.045em;
+  }
+
+  .hero-icon {
+    width: 1.1em;
+    height: 1.1em;
+    border-radius: 26%;
+    box-shadow: 0 12px 22px -9px #28261e40, 0 1px 3px #28261e14;
+    border: 1px solid var(--hairline);
+  }
+
+  .hero-line {
+    font: 500 clamp(1.3rem, 2vw, 1.88rem)/1.4 var(--font-serif);
+    margin: 30px 0 12px;
+    text-wrap: balance;
   }
 
   .hero-formats {
-    margin: 0 0 30px;
-    padding: 0;
     list-style: none;
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px 22px;
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
-    letter-spacing: 0.03em;
-    color: var(--ink-muted);
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    font-size: clamp(0.76rem, 1vw, 0.9rem);
+    letter-spacing: 0.025em;
+    color: color-mix(in srgb, var(--ink) 36%, var(--ink-muted));
   }
 
-  .hero-cta-row {
-    display: flex;
-    flex-direction: column;
+  .hero-formats li + li::before {
+    content: "·";
+    margin: 0 0.56em;
+  }
+
+  .hero-actions {
+    display: inline-flex;
     align-items: center;
+    margin-top: 34px;
     gap: 14px;
   }
 
-  .hero-sub-links {
-    display: inline-flex;
+  .repo-link {
+    display: grid;
+    place-items: center;
+    position: relative;
+    z-index: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-pill);
+    transition: color var(--motion-fast), transform var(--motion-fast);
+  }
+
+  .version-link {
+    display: flex;
     align-items: center;
-    gap: 18px;
-    font-size: 0.84rem;
-    color: var(--ink-muted);
+    width: fit-content;
+    padding: 10px 4px;
+    font-size: 0.83rem;
+    gap: 6px;
   }
 
-  .hero-sub-links a {
-    transition: color var(--motion-fast);
+  :global(:root[data-mode="paper"]) .repo-link:hover {
+    transform: translateY(-2px);
+    color: var(--accent);
   }
 
-  .hero-sub-links a:hover {
-    color: var(--ink);
+  :global(:root[data-mode="ink"]) .hero-icon {
+    border-radius: 5px;
+    box-shadow: none;
+    filter: grayscale(1);
+  }
+
+  :global(:root[data-mode="ink"]) .repo-link {
+    border: 1px solid var(--ink);
+    background-color: var(--bg);
+  }
+
+  @media (max-width: 760px) {
+    .hero {
+      padding: 124px 0 64px;
+    }
+
+    .hero::before {
+      top: 136px;
+      height: clamp(280px, 66vw, 430px);
+      background-size: 115% 100%;
+      mask-image: linear-gradient(transparent, black 46% 80%, transparent);
+    }
+
+    .hero-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .hero-head {
+      padding: 0;
+      text-align: center;
+    }
+
+    .hero-title, .hero-formats { justify-content: center; }
+    .hero-line { margin: 18px 0 8px; }
+    .hero-actions { margin-top: 24px; }
+    .version-link { margin-inline: auto; }
+  }
+
+  @media (max-width: 520px) {
+    .hero { margin-top: -68px; padding-top: 105px; }
+    .hero-title { font-size: clamp(2.85rem, 13vw, 3.5rem); }
   }
 
   /* Gallery Section */
@@ -421,7 +458,7 @@ const release = await getLatestRelease();
   .quiet-heading {
     margin: 0 0 clamp(32px, 4.5vw, 52px);
     text-align: center;
-    font-family: var(--font-display);
+    font-family: var(--font-serif);
     font-size: clamp(1.35rem, 2.5vw, 1.85rem);
     font-weight: 600;
     letter-spacing: var(--tracking-display);
@@ -482,74 +519,15 @@ const release = await getLatestRelease();
     filter: brightness(0.84) contrast(1.04);
   }
 
-  .gallery-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding-inline: 2px;
-  }
-
   .gallery-title {
-    font-size: 0.94rem;
-    font-weight: 700;
-    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
   }
 
-  .gallery-caption {
-    font-size: 0.82rem;
-    color: var(--ink-muted);
-    line-height: 1.45;
-  }
-
-  /* Principles Strip */
-  .principles-section {
-    padding-block: clamp(56px, 8vw, 112px);
-    border-top: 1px solid var(--hairline);
-    border-bottom: 1px solid var(--hairline);
-  }
-
-  .principles-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(24px, 3vw, 44px);
-  }
-
-  .principle-title {
-    font-family: var(--font-display);
-    font-size: clamp(1.15rem, 1.8vw, 1.38rem);
-    font-weight: 700;
-    color: var(--ink);
-    margin-bottom: 6px;
-  }
-
-  .principle-sub {
-    font-size: 0.86rem;
-    color: var(--ink-muted);
-    line-height: 1.55;
-  }
-
-  .principles-link-row {
-    margin-top: clamp(32px, 4vw, 48px);
-  }
-
-  .principles-link-row a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.86rem;
-    color: var(--ink-muted);
-    border-bottom: 1px solid var(--hairline-strong);
-    padding-bottom: 2px;
-    transition: color var(--motion-fast), border-color var(--motion-fast);
-  }
-
-  .principles-link-row a:hover {
-    color: var(--ink);
-    border-color: var(--ink);
-  }
-
-  /* Download Section */
   .download-section {
+    border-top: 1px solid var(--hairline);
+    scroll-margin-top: 80px;
     padding-block: clamp(72px, 9.5vw, 132px);
   }
 
@@ -560,22 +538,9 @@ const release = await getLatestRelease();
     text-align: center;
   }
 
-  .download-icon {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    margin-bottom: 20px;
-    border: 1px solid var(--hairline);
-  }
-
-  :global(:root[data-mode="ink"]) .download-icon {
-    border-radius: 4px;
-    filter: grayscale(1) contrast(1.1);
-  }
-
   .download-title {
     margin: 0 0 8px;
-    font-family: var(--font-display);
+    font-family: var(--font-serif);
     font-size: clamp(1.8rem, 3.6vw, 2.55rem);
     font-weight: 700;
     letter-spacing: var(--tracking-display);
@@ -608,7 +573,13 @@ const release = await getLatestRelease();
     text-align: left;
   }
 
+  .more-builds[open] summary :global(svg) { transform: rotate(180deg); }
+
   .more-builds summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     list-style: none;
     cursor: pointer;
     text-align: center;
@@ -659,7 +630,7 @@ const release = await getLatestRelease();
   .more-size {
     font-family: var(--font-mono);
     font-size: 0.78rem;
-    color: var(--ink-faint);
+    color: var(--ink-muted);
   }
 
   .more-links {
@@ -759,9 +730,6 @@ const release = await getLatestRelease();
       gap: 24px 18px;
     }
 
-    .principles-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   @media (max-width: 520px) {

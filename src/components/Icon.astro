@@ -1,0 +1,25 @@
+---
+const paths = {
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+  language: 'M2 5h12M8 3v2M5 8q2 5 6 7M12 5Q10 13 3 17m9 4 5-12 5 12m-8-4h6',
+  library: 'M4 4v16M8 4v16m4-15v15m3-15 5 14',
+  reader: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+  rss: 'M4 4a16 16 0 0 1 16 16M4 10a10 10 0 0 1 10 10M6 18a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+  settings: 'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4m10 2v4m-10 2v4',
+  close: 'M6 6l12 12M6 18 18 6',
+  compare: 'm9 7-5 5 5 5m6-10 5 5-5 5',
+  more: 'm6 9 6 6 6-6',
+  github: 'M9 21.5v-3.4c0-1 .2-1.6.7-2.1C6.4 15.6 3 14.5 3 9.7c0-1.4.5-2.6 1.5-3.6-.2-.5-.7-2.1.1-4 0 0 1.3-.4 4.1 1.5a14 14 0 0 1 6.6 0c2.8-1.9 4.1-1.5 4.1-1.5.8 1.9.3 3.5.1 4 1 1 1.5 2.2 1.5 3.6 0 4.8-3.4 5.9-6.7 6.3.5.5.7 1.2.7 2.1v3.4M9 19.5c-4 1.5-4.5-2.4-6.5-2.7',
+};
+
+interface Props {
+  name: keyof typeof paths;
+  size?: number;
+}
+
+const { name, size = 20 } = Astro.props;
+---
+
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d={paths[name]} />
+</svg>

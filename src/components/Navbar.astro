@@ -1,4 +1,6 @@
 ---
+import Icon from './Icon.astro';
+import LiquidGlass from './LiquidGlass.astro';
 import type { SiteCopy } from '../data/i18n';
 
 interface Props {
@@ -8,8 +10,9 @@ interface Props {
 const { copy } = Astro.props;
 ---
 
-<header class="site-header" id="site-header">
+<header class="site-header">
   <div class="header-shell">
+    <LiquidGlass id="nav-glass" />
     <a class="brand" href="#top" aria-label={copy.brandName}>
       <img
         src="/assets/branding/logo.png"
@@ -54,18 +57,18 @@ const { copy } = Astro.props;
         </svg>
       </button>
 
-      <a class="ctrl-btn lang-btn" href={copy.nav.switchLangHref} aria-label={copy.nav.switchLangLabel}>
-        {copy.nav.switchLangText}
+      <a class="ctrl-btn" href={copy.nav.switchLangHref} aria-label={copy.nav.switchLangLabel} title={copy.nav.switchLangLabel}>
+        <Icon name="language" size={19} />
       </a>
-
-      <a class="nav-download" href="#download">{copy.nav.download}</a>
+      <a class="ctrl-btn nav-download" href="#download" aria-label={copy.nav.download} title={copy.nav.download}>
+        <Icon name="download" size={17} />
+      </a>
     </div>
   </div>
 </header>
 
 <script>
   const root = document.documentElement;
-  const header = document.getElementById('site-header');
   const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-set-mode]'));
   const schemeToggle = document.getElementById('scheme-toggle');
   const metaTheme = document.getElementById('moyue-theme-color');
@@ -138,74 +141,51 @@ const { copy } = Astro.props;
     });
   }
 
-  function onScroll() {
-    if (!header) return;
-    header.classList.toggle('is-scrolled', window.scrollY > 28);
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
   syncThemeUI();
 </script>
 
 <style>
   .site-header {
     position: sticky;
-    top: 0;
     z-index: 100;
-    padding: 16px 24px;
+    top: 0;
+    padding: 18px 14px 10px;
+    pointer-events: none;
   }
 
   .header-shell {
-    width: min(1160px, 100%);
+    position: relative;
+    z-index: 0;
+    pointer-events: auto;
+    width: min(640px, 100%);
     margin-inline: auto;
+    padding: 8px 10px 8px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 7px 8px 7px 14px;
+    gap: 10px;
     border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    transition:
-      width var(--motion-base),
-      background-color var(--motion-base),
-      border-color var(--motion-base),
-      box-shadow var(--motion-base);
-  }
-
-  :global(:root[data-mode="paper"]) .site-header.is-scrolled .header-shell {
-    width: min(760px, 100%);
-    background-color: var(--glass-bg);
-    border-color: var(--glass-border);
-    box-shadow: var(--glass-shadow);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-  }
-
-  :global(:root[data-mode="ink"]) .site-header {
-    padding: 0;
-    background-color: var(--bg);
-    border-bottom: 1px solid var(--hairline);
   }
 
   :global(:root[data-mode="ink"]) .header-shell {
-    width: min(1160px, calc(100% - 48px));
-    padding: 12px 0;
-    border-radius: 0;
+    background: var(--bg);
+    border: 1px solid var(--hairline-strong);
   }
 
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 4px;
+    font-family: var(--font-serif);
     font-weight: 700;
     font-size: 1rem;
     letter-spacing: -0.01em;
   }
 
   .brand-mark {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
+    transform: scale(1.65);
     object-fit: contain;
   }
 
@@ -223,7 +203,7 @@ const { copy } = Astro.props;
     display: inline-flex;
     padding: 3px;
     border-radius: var(--radius-pill);
-    background-color: var(--stage);
+    background-color: color-mix(in srgb, var(--ink) 6%, transparent);
     border: 1px solid var(--hairline);
   }
 
@@ -257,12 +237,11 @@ const { copy } = Astro.props;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 32px;
-    min-width: 32px;
-    padding-inline: 9px;
+    height: 36px;
+    width: 36px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--hairline);
-    background-color: var(--surface);
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--ink);
     font-size: 0.78rem;
     font-weight: 600;
@@ -280,20 +259,12 @@ const { copy } = Astro.props;
   }
 
   .nav-download {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 32px;
-    padding-inline: 14px;
-    border-radius: var(--radius-pill);
     background-color: var(--accent);
     color: var(--accent-on);
-    font-size: 0.8rem;
-    font-weight: 600;
     transition: background-color var(--motion-fast);
   }
 
-  .nav-download:hover {
+  .ctrl-btn.nav-download:hover {
     background-color: var(--accent-hover);
   }
 
@@ -305,17 +276,15 @@ const { copy } = Astro.props;
     display: none;
   }
 
-  @media (max-width: 640px) {
-    .site-header {
-      padding: 10px 14px;
-    }
+  @media (max-width: 520px) {
+    .site-header { padding: 10px 8px; }
+    .header-shell { padding: 6px 7px 6px 10px; gap: 4px; }
+    .nav-controls { gap: 2px; }
+    .mode-btn { padding-inline: 8px; }
+    .brand { gap: 0; }
+  }
 
-    :global(:root[data-mode="ink"]) .header-shell {
-      width: calc(100% - 28px);
-    }
-
-    .nav-download {
-      display: none;
-    }
+  @media (max-width: 374px) {
+    .brand-name { display: none; }
   }
 </style>

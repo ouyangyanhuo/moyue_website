@@ -1,0 +1,112 @@
+---
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<span class="lens" aria-hidden="true" style={`--refraction: url(#${id})`}>
+  <svg width="0" height="0" focusable="false">
+    <defs>
+      <filter id={id} x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage width="100%" height="100%" preserveAspectRatio="none" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" scale="22" />
+      </filter>
+    </defs>
+  </svg>
+</span>
+
+<script>
+  // 改编自 shuding/liquid-glass（MIT，见 /licenses/shuding-liquid-glass.txt）。
+  // 在胶囊边缘沿法线折射，中央保持平整。位移图仅在尺寸改变时生成。
+  function renderLens(entry: ResizeObserverEntry) {
+    const lens = entry.target;
+    const width = Math.round(entry.contentRect.width);
+    const height = Math.round(entry.contentRect.height);
+    if (!width || !height) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const map = context.createImageData(width, height);
+    const radius = height / 2;
+    const edge = Math.min(12, radius * 0.55);
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const dx = x + 0.5 - Math.max(radius, Math.min(width - radius, x + 0.5));
+        const dy = y + 0.5 - radius;
+        const length = Math.hypot(dx, dy);
+        const t = Math.max(0, Math.min(1, (length - radius + edge) / edge));
+        const scale = 120 * t * t * (3 - 2 * t) / Math.max(length, 1);
+        const i = 4 * (y * width + x);
+        map.data[i] = 128 - dx * scale;
+        map.data[i + 1] = 128 - dy * scale;
+        map.data[i + 3] = 255;
+      }
+    }
+    context.putImageData(map, 0, 0);
+    lens.querySelector('feImage')!.setAttribute('href', canvas.toDataURL());
+    lens.classList.add('refractive');
+  }
+
+  // 仅在 Chromium 启用 SVG 背景折射，其他浏览器保留模糊与边缘反光。
+  if ('chrome' in window && CSS.supports('backdrop-filter', 'url(#lens)')) {
+    const observer = new ResizeObserver(entries => entries.forEach(renderLens));
+    document.querySelectorAll('.lens').forEach(lens => observer.observe(lens));
+  }
+</script>
+
+<style>
+  .lens {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(155deg, #ffffff50, transparent 48%, #ffffff18), var(--glass-bg);
+    box-shadow: var(--glass-shadow),
+      inset 1px 1px 1px var(--glass-border),
+      inset -1px -1px 1px var(--glass-border),
+      inset 0 -3px 7px #0000000b;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  .lens.refractive {
+    backdrop-filter: var(--glass-blur) var(--refraction);
+  }
+
+  /* 只在边缘留一道随曲面明暗变化的反光。 */
+  @supports (mask-composite: exclude) {
+    .lens::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      padding: 1px;
+      border-radius: inherit;
+      background: linear-gradient(162deg, #fffd, transparent 32%, #fff2 60%, #fffb);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+    }
+  }
+
+  :global(:root[data-scheme="dark"]) .lens {
+    background: linear-gradient(150deg, #ffffff20, transparent 45%, #ffffff08), var(--glass-bg);
+  }
+
+  :global(:root[data-mode="ink"]) .lens {
+    display: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :global(:root[data-scheme]) .lens {
+      background: var(--surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+</style>
