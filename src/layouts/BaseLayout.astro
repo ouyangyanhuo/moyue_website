@@ -1,0 +1,97 @@
+---
+import '../styles/theme.css';
+import '../styles/global.css';
+import type { Locale, SiteCopy } from '../data/i18n';
+
+interface Props {
+  locale: Locale;
+  copy: SiteCopy;
+}
+
+const { locale, copy } = Astro.props;
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://moyue.pages.dev';
+const canonicalPath = locale === 'zh-cn' ? '/' : '/en/';
+const canonicalUrl = `${siteUrl}${canonicalPath}`;
+---
+
+<!doctype html>
+<html lang={copy.langAttr} data-mode="paper" data-scheme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{copy.title}</title>
+    <meta name="description" content={copy.description} />
+    <meta name="theme-color" content="#f3f4ef" id="moyue-theme-color" />
+    <link rel="icon" type="image/png" href="/assets/branding/logo.png" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="zh-CN" href={`${siteUrl}/`} />
+    <link rel="alternate" hreflang="en" href={`${siteUrl}/en/`} />
+    <link rel="alternate" hreflang="x-default" href={`${siteUrl}/`} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={copy.title} />
+    <meta property="og:description" content={copy.description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={`${siteUrl}/assets/branding/launcher_icon.webp`} />
+
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var storedMode = null;
+        var storedScheme = null;
+        try {
+          storedMode = localStorage.getItem('moyue-site-mode');
+          storedScheme = localStorage.getItem('moyue-site-scheme');
+        } catch (e) {}
+
+        var mode = storedMode === 'ink' || storedMode === 'paper' ? storedMode : 'paper';
+        var prefersDark =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var scheme =
+          storedScheme === 'dark' || storedScheme === 'light'
+            ? storedScheme
+            : prefersDark
+              ? 'dark'
+              : 'light';
+
+        root.setAttribute('data-mode', mode);
+        root.setAttribute('data-scheme', scheme);
+
+        var bgMap = {
+          'paper-light': '#f3f4ef',
+          'paper-dark': '#131614',
+          'ink-light': '#e6e6df',
+          'ink-dark': '#181917',
+        };
+        var meta = document.getElementById('moyue-theme-color');
+        if (meta) {
+          meta.setAttribute('content', bgMap[mode + '-' + scheme] || '#f3f4ef');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{copy.skipToContent}</a>
+    <slot />
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 200;
+    padding: 10px 16px;
+    border-radius: var(--radius-control);
+    background: var(--accent);
+    color: var(--accent-on);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    top: 16px;
+  }
+</style>

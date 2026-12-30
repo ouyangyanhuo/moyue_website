@@ -1,0 +1,321 @@
+---
+import type { SiteCopy } from '../data/i18n';
+
+interface Props {
+  copy: SiteCopy;
+}
+
+const { copy } = Astro.props;
+---
+
+<header class="site-header" id="site-header">
+  <div class="header-shell">
+    <a class="brand" href="#top" aria-label={copy.brandName}>
+      <img
+        src="/assets/branding/logo.png"
+        alt=""
+        width="28"
+        height="28"
+        class="brand-mark"
+      />
+      <span class="brand-name">{copy.brandName}</span>
+    </a>
+
+    <div class="nav-controls">
+      <div class="mode-switch" role="group" aria-label={copy.nav.modeLabel}>
+        <button type="button" class="mode-btn" data-set-mode="paper" aria-pressed="true">
+          {copy.nav.modePaper}
+        </button>
+        <button type="button" class="mode-btn" data-set-mode="ink" aria-pressed="false">
+          {copy.nav.modeInk}
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="ctrl-btn"
+        id="scheme-toggle"
+        aria-label={copy.nav.schemeLabel}
+        title={copy.nav.schemeLabel}
+      >
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <a class="ctrl-btn lang-btn" href={copy.nav.switchLangHref} aria-label={copy.nav.switchLangLabel}>
+        {copy.nav.switchLangText}
+      </a>
+
+      <a class="nav-download" href="#download">{copy.nav.download}</a>
+    </div>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const header = document.getElementById('site-header');
+  const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-set-mode]'));
+  const schemeToggle = document.getElementById('scheme-toggle');
+  const metaTheme = document.getElementById('moyue-theme-color');
+
+  const BG_MAP: Record<string, string> = {
+    'paper-light': '#f3f4ef',
+    'paper-dark': '#131614',
+    'ink-light': '#e6e6df',
+    'ink-dark': '#181917',
+  };
+
+  function syncThemeUI() {
+    const mode = root.getAttribute('data-mode') || 'paper';
+    const scheme = root.getAttribute('data-scheme') || 'light';
+
+    modeButtons.forEach((btn) => {
+      const active = btn.dataset.setMode === mode;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.classList.toggle('is-active', active);
+    });
+
+    if (schemeToggle) {
+      schemeToggle.setAttribute('aria-pressed', scheme === 'dark' ? 'true' : 'false');
+    }
+
+    if (metaTheme) {
+      metaTheme.setAttribute('content', BG_MAP[`${mode}-${scheme}`] || '#f3f4ef');
+    }
+
+    window.dispatchEvent(
+      new CustomEvent('moyue:themechange', {
+        detail: { mode, scheme },
+      })
+    );
+  }
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.setMode;
+      if (next !== 'paper' && next !== 'ink') return;
+      root.setAttribute('data-mode', next);
+      try {
+        localStorage.setItem('moyue-site-mode', next);
+      } catch {}
+      syncThemeUI();
+    });
+  });
+
+  schemeToggle?.addEventListener('click', () => {
+    const current = root.getAttribute('data-scheme') === 'dark' ? 'dark' : 'light';
+    const next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-scheme', next);
+    try {
+      localStorage.setItem('moyue-site-scheme', next);
+    } catch {}
+    syncThemeUI();
+  });
+
+  if (typeof window.matchMedia === 'function') {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', (ev) => {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem('moyue-site-scheme');
+      } catch {}
+      if (!saved) {
+        root.setAttribute('data-scheme', ev.matches ? 'dark' : 'light');
+        syncThemeUI();
+      }
+    });
+  }
+
+  function onScroll() {
+    if (!header) return;
+    header.classList.toggle('is-scrolled', window.scrollY > 28);
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  syncThemeUI();
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 16px 24px;
+  }
+
+  .header-shell {
+    width: min(1160px, 100%);
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 7px 8px 7px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    transition:
+      width var(--motion-base),
+      background-color var(--motion-base),
+      border-color var(--motion-base),
+      box-shadow var(--motion-base);
+  }
+
+  :global(:root[data-mode="paper"]) .site-header.is-scrolled .header-shell {
+    width: min(760px, 100%);
+    background-color: var(--glass-bg);
+    border-color: var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+
+  :global(:root[data-mode="ink"]) .site-header {
+    padding: 0;
+    background-color: var(--bg);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  :global(:root[data-mode="ink"]) .header-shell {
+    width: min(1160px, calc(100% - 48px));
+    padding: 12px 0;
+    border-radius: 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+  }
+
+  :global(:root[data-mode="ink"]) .brand-mark {
+    filter: grayscale(1) contrast(1.15);
+  }
+
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background-color: var(--stage);
+    border: 1px solid var(--hairline);
+  }
+
+  :global(:root[data-mode="ink"]) .mode-switch {
+    background-color: var(--bg);
+    padding: 2px;
+  }
+
+  .mode-btn {
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    transition: background-color var(--motion-fast), color var(--motion-fast);
+  }
+
+  .mode-btn.is-active {
+    background-color: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  :global(:root[data-mode="ink"]) .mode-btn.is-active {
+    background-color: var(--ink);
+    color: var(--bg);
+    box-shadow: none;
+  }
+
+  .ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    min-width: 32px;
+    padding-inline: 9px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--hairline);
+    background-color: var(--surface);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast);
+  }
+
+  .ctrl-btn:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--hairline-strong);
+  }
+
+  :global(:root[data-mode="ink"]) .ctrl-btn:hover {
+    background-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .nav-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding-inline: 14px;
+    border-radius: var(--radius-pill);
+    background-color: var(--accent);
+    color: var(--accent-on);
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: background-color var(--motion-fast);
+  }
+
+  .nav-download:hover {
+    background-color: var(--accent-hover);
+  }
+
+  :global(:root[data-scheme="light"]) .icon-sun {
+    display: none;
+  }
+
+  :global(:root[data-scheme="dark"]) .icon-moon {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .site-header {
+      padding: 10px 14px;
+    }
+
+    :global(:root[data-mode="ink"]) .header-shell {
+      width: calc(100% - 28px);
+    }
+
+    .nav-download {
+      display: none;
+    }
+  }
+</style>

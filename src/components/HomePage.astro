@@ -1,0 +1,786 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Navbar from './Navbar.astro';
+import RealComparator from './RealComparator.astro';
+import { COPY, type Locale } from '../data/i18n';
+import { REAL_SHOTS } from '../data/screenshots';
+import { GITHUB_URL, GITHUB_RELEASES_API, getLatestRelease } from '../lib/release';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = COPY[locale];
+const release = await getLatestRelease();
+---
+
+<BaseLayout locale={locale} copy={copy}>
+  <div id="top"></div>
+  <Navbar copy={copy} />
+
+  <main id="main-content">
+    <!-- Hero Poster + Real-Device Drag Comparator -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-head">
+          <img
+            src="/assets/branding/launcher_icon.webp"
+            alt={copy.brandName}
+            width="64"
+            height="64"
+            class="hero-icon"
+          />
+
+          <h1 class="hero-title">{copy.hero.headline}</h1>
+
+          <ul class="hero-formats" aria-label="Supported formats">
+            {copy.hero.formats.map((fmt) => (
+              <li>{fmt}</li>
+            ))}
+          </ul>
+
+          <div class="hero-cta-row">
+            <a
+              class="btn btn-primary"
+              href={release.assets.arm64.downloadUrl}
+              data-release-link="arm64"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"></path>
+                <path d="m7 10 5 5 5-5"></path>
+                <path d="M5 21h14"></path>
+              </svg>
+              <span>{copy.hero.primaryCta}</span>
+            </a>
+
+            <div class="hero-sub-links">
+              <a href="#download" class="tabular" data-release-version>{release.tagName}</a>
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">{copy.hero.githubLink}</a>
+            </div>
+          </div>
+        </div>
+
+        <RealComparator copy={copy} />
+      </div>
+    </section>
+
+    <!-- Real-Device Four-Screen Gallery -->
+    <section class="gallery-section">
+      <div class="container">
+        <h2 class="quiet-heading">{copy.gallery.title}</h2>
+
+        <div class="gallery-grid">
+          {copy.gallery.items.map((item) => (
+            <figure class="gallery-card">
+              <button
+                type="button"
+                class="gallery-frame"
+                data-lightbox-open={item.id}
+                aria-label={item.alt}
+              >
+                <img
+                  src={REAL_SHOTS[item.id].paperLight}
+                  alt={item.alt}
+                  width="760"
+                  height="1536"
+                  loading="lazy"
+                  data-theme-shot={item.id}
+                />
+              </button>
+              <figcaption class="gallery-meta">
+                <span class="gallery-title">{item.title}</span>
+                <span class="gallery-caption">{item.caption}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Four Quiet Principles (No boxes, no essays) -->
+    <section class="principles-section">
+      <div class="container">
+        <div class="principles-grid">
+          {copy.principles.items.map((item) => (
+            <div class="principle-item">
+              <div class="principle-title">{item.title}</div>
+              <div class="principle-sub">{item.sub}</div>
+            </div>
+          ))}
+        </div>
+
+        <div class="principles-link-row">
+          <a
+            href={`${GITHUB_URL}/blob/main/docs/moyue-format-v2.md`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>{copy.principles.docsLink}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean Centered Download -->
+    <section class="download-section" id="download">
+      <div class="container download-inner">
+        <img
+          src="/assets/branding/launcher_icon.webp"
+          alt=""
+          width="52"
+          height="52"
+          class="download-icon"
+        />
+
+        <h2 class="download-title">{copy.download.title}</h2>
+        <p class="download-req">{copy.download.requirement}</p>
+
+        <div class="download-primary-wrap">
+          <a
+            class="btn btn-primary"
+            href={release.assets.arm64.downloadUrl}
+            data-release-link="arm64"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 21h14"></path>
+            </svg>
+            <span>{copy.download.primaryCta}</span>
+          </a>
+
+          <div class="download-file-note tabular">
+            <span data-release-version>{release.tagName}</span>
+            <span data-release-size="arm64">{release.assets.arm64.sizeLabel}</span>
+          </div>
+        </div>
+
+        <details class="more-builds">
+          <summary>{copy.download.moreSummary}</summary>
+          <div class="more-list">
+            {copy.download.builds.map((b) => {
+              const asset = release.assets[b.key];
+              return (
+                <a class="more-row" href={asset.downloadUrl} data-release-link={b.key}>
+                  <span class="more-abi">{b.label}</span>
+                  <span class="more-note">{b.note}</span>
+                  <span class="more-size tabular" data-release-size={b.key}>{asset.sizeLabel}</span>
+                </a>
+              );
+            })}
+            <div class="more-links">
+              <a href={release.assets.checksums.downloadUrl} data-release-link="checksums">
+                {copy.download.checksums}
+              </a>
+              <a href={release.allReleasesUrl} target="_blank" rel="noopener noreferrer">
+                {copy.download.allReleases}
+              </a>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Single-Row Footer -->
+  <footer class="site-footer">
+    <div class="container footer-bar">
+      <div class="footer-left">
+        <strong>{copy.brandName}</strong>
+        <span>{copy.footer.license}</span>
+        <span>{copy.footer.author}</span>
+      </div>
+
+      <div class="footer-right">
+        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">{copy.footer.repo}</a>
+        <a href={`${GITHUB_URL}/releases`} target="_blank" rel="noopener noreferrer">{copy.footer.releases}</a>
+        <a href={`${GITHUB_URL}/issues`} target="_blank" rel="noopener noreferrer">{copy.footer.issues}</a>
+        <a href={`${GITHUB_URL}/blob/main/docs/moyue-format-v2.md`} target="_blank" rel="noopener noreferrer">{copy.footer.docs}</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Clean Full-Height Image Lightbox -->
+  <div class="lightbox" id="shot-lightbox" hidden>
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label={copy.gallery.closeLightbox}>
+      ×
+    </button>
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+</BaseLayout>
+
+<script define:vars={{ shotsMap: REAL_SHOTS, releaseApi: GITHUB_RELEASES_API }}>
+  // 1. Sync all gallery screenshots to active 2x2 theme state
+  const themeImages = Array.from(document.querySelectorAll('[data-theme-shot]'));
+
+  function resolveShotSrc(id) {
+    const mode = document.documentElement.getAttribute('data-mode') || 'paper';
+    const scheme = document.documentElement.getAttribute('data-scheme') || 'light';
+    const entry = shotsMap[id];
+    if (!entry) return '';
+    if (mode === 'ink') return scheme === 'dark' ? entry.inkDark : entry.inkLight;
+    return scheme === 'dark' ? entry.paperDark : entry.paperLight;
+  }
+
+  function syncGalleryShots() {
+    themeImages.forEach((img) => {
+      const id = img.getAttribute('data-theme-shot');
+      if (!id) return;
+      const next = resolveShotSrc(id);
+      if (next && img.getAttribute('src') !== next) {
+        img.setAttribute('src', next);
+      }
+    });
+  }
+
+  syncGalleryShots();
+  window.addEventListener('moyue:themechange', syncGalleryShots);
+
+  // 2. Clean Lightbox for inspecting real screenshots up close
+  const lightbox = document.getElementById('shot-lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxClose = document.getElementById('lightbox-close');
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.setAttribute('hidden', '');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-lightbox-open]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-lightbox-open');
+      if (!id || !lightbox || !lightboxImg) return;
+      lightboxImg.setAttribute('src', resolveShotSrc(id));
+      lightboxImg.setAttribute('alt', btn.getAttribute('aria-label') || '');
+      lightbox.removeAttribute('hidden');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightbox?.addEventListener('click', (ev) => {
+    if (ev.target === lightbox) closeLightbox();
+  });
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && lightbox && !lightbox.hasAttribute('hidden')) {
+      closeLightbox();
+    }
+  });
+
+  // 3. Silent GitHub Releases version & asset sync
+  (async function syncRelease() {
+    const cacheKey = 'moyue-latest-release-cache';
+    let payload = null;
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Date.now() - parsed.ts < 10 * 60 * 1000) payload = parsed.data;
+      }
+    } catch {}
+
+    if (!payload) {
+      try {
+        const res = await fetch(releaseApi, {
+          headers: { Accept: 'application/vnd.github+json' },
+        });
+        if (!res.ok) return;
+        payload = await res.json();
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: payload }));
+        } catch {}
+      } catch {
+        return;
+      }
+    }
+
+    if (!payload || !payload.tag_name) return;
+
+    const formatSize = (bytes) => {
+      if (!bytes || bytes <= 0) return '';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    document.querySelectorAll('[data-release-version]').forEach((el) => {
+      el.textContent = payload.tag_name;
+    });
+
+    const assets = Array.isArray(payload.assets) ? payload.assets : [];
+    const suffixMap = {
+      arm64: 'arm64-v8a.apk',
+      universal: 'universal.apk',
+      armv7: 'armeabi-v7a.apk',
+      x86_64: 'x86_64.apk',
+      checksums: 'SHA256SUMS.txt',
+    };
+
+    Object.entries(suffixMap).forEach(([key, suffix]) => {
+      const matched = assets.find(
+        (a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith(suffix.toLowerCase())
+      );
+      if (!matched || !matched.browser_download_url) return;
+
+      document.querySelectorAll(`[data-release-link="${key}"]`).forEach((el) => {
+        el.setAttribute('href', matched.browser_download_url);
+      });
+      const sizeText = formatSize(matched.size);
+      if (sizeText) {
+        document.querySelectorAll(`[data-release-size="${key}"]`).forEach((el) => {
+          el.textContent = sizeText;
+        });
+      }
+    });
+  })();
+</script>
+
+<style>
+  /* Hero Poster */
+  .hero {
+    padding-block: clamp(32px, 5vw, 68px) clamp(56px, 8vw, 110px);
+  }
+
+  .hero-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: clamp(40px, 5.5vw, 68px);
+  }
+
+  .hero-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 17px;
+    margin-bottom: 24px;
+    box-shadow: 0 12px 30px rgba(30, 35, 32, 0.12);
+    border: 1px solid var(--hairline);
+  }
+
+  :global(:root[data-mode="ink"]) .hero-icon {
+    border-radius: 6px;
+    box-shadow: none;
+    filter: grayscale(1) contrast(1.1);
+  }
+
+  .hero-title {
+    margin: 0 0 18px;
+    font-family: var(--font-display);
+    font-size: clamp(2.35rem, 5.4vw, 4.1rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: var(--tracking-display);
+    color: var(--ink);
+  }
+
+  .hero-formats {
+    margin: 0 0 30px;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 22px;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .hero-cta-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .hero-sub-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+
+  .hero-sub-links a {
+    transition: color var(--motion-fast);
+  }
+
+  .hero-sub-links a:hover {
+    color: var(--ink);
+  }
+
+  /* Gallery Section */
+  .gallery-section {
+    padding-block: clamp(56px, 8vw, 112px);
+  }
+
+  .quiet-heading {
+    margin: 0 0 clamp(32px, 4.5vw, 52px);
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+    font-weight: 600;
+    letter-spacing: var(--tracking-display);
+    color: var(--ink);
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(18px, 2.4vw, 30px);
+  }
+
+  .gallery-card {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .gallery-frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 760 / 1536;
+    border-radius: calc(var(--radius-device) - 6px);
+    overflow: hidden;
+    border: 1px solid var(--hairline-strong);
+    box-shadow: 0 18px 42px rgba(30, 35, 32, 0.09);
+    background-color: var(--stage);
+    transition: transform var(--motion-base), box-shadow var(--motion-base);
+  }
+
+  .gallery-frame:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 52px rgba(30, 35, 32, 0.14);
+  }
+
+  :global(:root[data-mode="paper"][data-scheme="dark"]) .gallery-frame {
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+  }
+
+  :global(:root[data-mode="ink"]) .gallery-frame {
+    box-shadow: none;
+  }
+
+  :global(:root[data-mode="ink"]) .gallery-frame:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .gallery-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Subtle dark/ink treatment only for the single Light-captured Editor shot */
+  :global(:root[data-mode="ink"][data-scheme="light"]) [data-theme-shot="editor"] {
+    filter: grayscale(1) contrast(1.06);
+  }
+
+  :global(:root[data-scheme="dark"]) [data-theme-shot="editor"] {
+    filter: brightness(0.84) contrast(1.04);
+  }
+
+  :global(:root[data-mode="ink"][data-scheme="dark"]) [data-theme-shot="editor"] {
+    filter: grayscale(1) brightness(0.82) contrast(1.08);
+  }
+
+  .gallery-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-inline: 2px;
+  }
+
+  .gallery-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .gallery-caption {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    line-height: 1.45;
+  }
+
+  /* Principles Strip */
+  .principles-section {
+    padding-block: clamp(56px, 8vw, 112px);
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .principles-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(24px, 3vw, 44px);
+  }
+
+  .principle-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 1.8vw, 1.38rem);
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .principle-sub {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .principles-link-row {
+    margin-top: clamp(32px, 4vw, 48px);
+  }
+
+  .principles-link-row a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--hairline-strong);
+    padding-bottom: 2px;
+    transition: color var(--motion-fast), border-color var(--motion-fast);
+  }
+
+  .principles-link-row a:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+
+  /* Download Section */
+  .download-section {
+    padding-block: clamp(72px, 9.5vw, 132px);
+  }
+
+  .download-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .download-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    border: 1px solid var(--hairline);
+  }
+
+  :global(:root[data-mode="ink"]) .download-icon {
+    border-radius: 4px;
+    filter: grayscale(1) contrast(1.1);
+  }
+
+  .download-title {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.6vw, 2.55rem);
+    font-weight: 700;
+    letter-spacing: var(--tracking-display);
+  }
+
+  .download-req {
+    margin: 0 0 28px;
+    font-size: 0.92rem;
+    color: var(--ink-muted);
+  }
+
+  .download-primary-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .download-file-note {
+    display: inline-flex;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .more-builds {
+    margin-top: 28px;
+    width: min(480px, 100%);
+    text-align: left;
+  }
+
+  .more-builds summary {
+    list-style: none;
+    cursor: pointer;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    padding: 6px 12px;
+    transition: color var(--motion-fast);
+  }
+
+  .more-builds summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .more-builds summary:hover {
+    color: var(--ink);
+  }
+
+  .more-list {
+    margin-top: 16px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .more-row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 0.84rem;
+    transition: color var(--motion-fast);
+  }
+
+  .more-row:hover {
+    color: var(--accent);
+  }
+
+  .more-abi {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .more-note {
+    color: var(--ink-muted);
+  }
+
+  .more-size {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+  }
+
+  .more-links {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 14px;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .more-links a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* Single-Row Footer */
+  .site-footer {
+    border-top: 1px solid var(--hairline);
+    padding-block: 28px 36px;
+  }
+
+  .footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.83rem;
+    color: var(--ink-muted);
+  }
+
+  .footer-left,
+  .footer-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  .footer-left strong {
+    color: var(--ink);
+  }
+
+  .footer-right a:hover {
+    color: var(--ink);
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background-color: rgba(15, 17, 15, 0.86);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+  }
+
+  .lightbox[hidden] {
+    display: none;
+  }
+
+  .lightbox img {
+    max-height: min(88vh, 920px);
+    width: auto;
+    border-radius: var(--radius-device);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .lightbox-close {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lightbox-close:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+  }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .gallery-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 18px;
+    }
+
+    .principles-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .more-row {
+      grid-template-columns: 1fr auto;
+    }
+
+    .more-note {
+      grid-column: 1 / -1;
+      order: 3;
+      font-size: 0.78rem;
+    }
+  }
+</style>
