@@ -163,7 +163,7 @@ export function getLatestRelease(): Promise<ReleaseInfo> {
         assets: {
           arm64: pickAsset(assets, 'arm64-v8a.apk', 'arm64-v8a', FALLBACK_RELEASE.assets.arm64),
           universal: pickAsset(assets, 'universal.apk', 'universal', FALLBACK_RELEASE.assets.universal),
-          armv7: pickAsset(assets, 'armeabi-v7a.apk', 'armeabi-v7a', FALLBACK_RELEASE.assets.armeabi-v7a),
+          armv7: pickAsset(assets, 'armeabi-v7a.apk', 'armeabi-v7a', FALLBACK_RELEASE.assets.armv7),
           x86_64: pickAsset(assets, 'x86_64.apk', 'x86_64', FALLBACK_RELEASE.assets.x86_64),
           checksums: pickAsset(assets, 'SHA256SUMS.txt', 'checksums', FALLBACK_RELEASE.assets.checksums),
         },
