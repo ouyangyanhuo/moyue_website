@@ -477,17 +477,9 @@ const release = await getLatestRelease();
     object-fit: cover;
   }
 
-  /* Subtle dark/ink treatment only for the single Light-captured Editor shot */
-  :global(:root[data-mode="ink"][data-scheme="light"]) [data-theme-shot="editor"] {
-    filter: grayscale(1) contrast(1.06);
-  }
-
+  /* Both editor screenshots were captured in light mode. */
   :global(:root[data-scheme="dark"]) [data-theme-shot="editor"] {
     filter: brightness(0.84) contrast(1.04);
-  }
-
-  :global(:root[data-mode="ink"][data-scheme="dark"]) [data-theme-shot="editor"] {
-    filter: grayscale(1) brightness(0.82) contrast(1.08);
   }
 
   .gallery-meta {
