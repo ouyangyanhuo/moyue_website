@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   output: 'static',
-  site: 'https://moyue.pages.dev',
+  site: 'https://mkfc.cc',
   i18n: {
     defaultLocale: 'zh-cn',
     locales: ['zh-cn', 'en'],

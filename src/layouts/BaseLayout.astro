@@ -10,7 +10,7 @@ interface Props {
 }
 
 const { locale, copy } = Astro.props;
-const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://moyue.pages.dev';
+const siteUrl = Astro.site!.origin;
 const canonicalPath = locale === 'zh-cn' ? '/' : '/en/';
 const canonicalUrl = `${siteUrl}${canonicalPath}`;
 ---

@@ -19,6 +19,14 @@ bun run build
 
 ## Cloudflare Pages 配置
 
+Windows 上可双击 `deploy.cmd`，自动构建并仅上传 `dist/`。推荐安装带 npm 的 Node.js 24。首次使用按 Wrangler 提示登录 Cloudflare。如需创建项目，选择 `moyue`，生产分支填 `master`。
+
+Cloudflare Pages 项目为 `moyue`，生产分支为 `master`。主域名为 `https://mkfc.cc`，分享卡片和规范链接均使用 `astro.config.mjs` 中的 `site`。
+
+根域名通过代理 CNAME 指向 `moyue-zgq.pages.dev`。`www.mkfc.cc` 通过 Cloudflare 的单一重定向规则以 301 跳转到主域名，保留路径和查询参数。
+
+使用 Git 集成时的构建设置
+
 - Root directory: `moyue_website`（或单独推送本目录至独立仓库后留空）
 - Build command: `bun run build`（或 `npm run build`）
 - Build output directory: `dist`
