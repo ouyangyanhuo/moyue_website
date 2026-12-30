@@ -14,69 +14,27 @@ const initialScene = cmp.scenes[0].id;
 ---
 
 <div class="stage-outer">
-  <div class="stage-backdrop">
-    <div
-      class="device-comparator"
-      id="real-comparator"
-      data-scene={initialScene}
-      style="--split: 50%;"
-    >
-      <!-- Base layer (Right side visible): Real Ink Mode Screenshot -->
-      <img
-        id="cmp-img-ink"
-        src={REAL_SHOTS[initialScene].inkLight}
-        alt={cmp.inkLabel}
-        width="760"
-        height="1536"
-        class="shot-layer shot-ink"
-        draggable="false"
-      />
-
-      <!-- Top clipped layer (Left side visible): Real Paper Mode Screenshot -->
-      <img
-        id="cmp-img-paper"
-        src={REAL_SHOTS[initialScene].paperLight}
-        alt={cmp.paperLabel}
-        width="760"
-        height="1536"
-        class="shot-layer shot-paper"
-        draggable="false"
-      />
-
-      <!-- Razor-thin draggable divider -->
-      <div
-        class="cmp-divider"
-        id="cmp-handle"
-        role="slider"
-        tabindex="0"
-        aria-label={cmp.sliderAria}
-        aria-valuemin="6"
-        aria-valuemax="94"
-        aria-valuenow="50"
-      >
-        <div class="cmp-line"></div>
-        <div class="cmp-knob" aria-hidden="true">
-          <LiquidGlass id="handle-glass" />
-          <Icon name="compare" size={19} />
-        </div>
+  <div class="device-comparator" id="real-comparator" data-scene={initialScene}>
+    <div class="pair">
+      <img src={REAL_SHOTS[initialScene].inkLight} alt={cmp.inkLabel} width="760" height="1536" draggable="false" />
+      <img src={REAL_SHOTS[initialScene].paperLight} alt={cmp.paperLabel} width="760" height="1536" draggable="false" />
+    </div>
+    <div class="divider" id="cmp-handle" role="slider" tabindex="0" aria-label={cmp.sliderAria}
+         aria-valuemin="6" aria-valuemax="94" aria-valuenow="50">
+      <div class="knob" aria-hidden="true">
+        <LiquidGlass kind="handle" />
+        <Icon name="left" size={15} /><Icon name="right" size={15} />
       </div>
     </div>
   </div>
-
   <div class="stage-controls">
     <span>{cmp.paperLabel}</span>
-    <div class="scene-switcher" role="group" aria-label={cmp.sceneLabel}>
-      <LiquidGlass id="scene-glass" />
+    <div class="segmented" style="--count:4" role="group" aria-label={cmp.sceneLabel}>
+      <span class="selection"><LiquidGlass kind="scene" /></span>
       {cmp.scenes.map((scene, idx) => (
-        <button
-          type="button"
-          class:list={['scene-btn', idx === 0 && 'is-active']}
-          title={scene.label}
-          aria-label={scene.label}
-          aria-pressed={idx === 0 ? 'true' : 'false'}
-          data-cmp-scene={scene.id}
-        >
-          <Icon name={scene.id} size={19} />
+        <button type="button" title={scene.label} aria-label={scene.label}
+                aria-pressed={idx === 0 ? 'true' : 'false'} data-cmp-scene={scene.id}>
+          <Icon name={scene.id} />
         </button>
       ))}
     </div>
@@ -84,185 +42,224 @@ const initialScene = cmp.scenes[0].id;
   </div>
 </div>
 
-<script define:vars={{ shotsMap: REAL_SHOTS }}>
-  const box = document.getElementById('real-comparator');
-  const handle = document.getElementById('cmp-handle');
-  const paperImg = document.getElementById('cmp-img-paper');
-  const inkImg = document.getElementById('cmp-img-ink');
-  const sceneButtons = Array.from(document.querySelectorAll('[data-cmp-scene]'));
+<script>
+  import { animated, decode, finePointer, followLight, root, select } from '../lib/motion';
+  import { REAL_SHOTS } from '../data/screenshots';
 
-  let currentSplit = 50;
-  let dragging = false;
+  const box = document.getElementById('real-comparator')!;
+  const handle = document.getElementById('cmp-handle')!;
+  const pair = box.querySelector<HTMLElement>('.pair')!;
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cmp-scene]'));
+  followLight(buttons[0].parentElement!);
+  let revision = 0;
+  let active = 0;
+  let outgoing: HTMLElement | undefined;
 
-  function syncComparatorImages() {
-    if (!paperImg || !inkImg) return;
-    const isDark = document.documentElement.getAttribute('data-scheme') === 'dark';
-    const entry = shotsMap[box.dataset.scene];
-    const nextPaper = isDark ? entry.paperDark : entry.paperLight;
-    const nextInk = isDark ? entry.inkDark : entry.inkLight;
-    if (paperImg.getAttribute('src') !== nextPaper) paperImg.setAttribute('src', nextPaper);
-    if (inkImg.getAttribute('src') !== nextInk) inkImg.setAttribute('src', nextInk);
+  // 先解码两张图，再一起替换。连续选择时只呈现最后一次请求。
+  async function show(index: number) {
+    const ticket = ++revision;
+    const scene = buttons[index].dataset.cmpScene as keyof typeof REAL_SHOTS;
+    const images = REAL_SHOTS[scene];
+    const [ink, paper] = pair.querySelectorAll('img');
+    const dark = root.dataset.scheme === 'dark';
+    const sources = dark ? [images.inkDark, images.paperDark] : [images.inkLight, images.paperLight];
+    if (ink.getAttribute('src') === sources[0] && paper.getAttribute('src') === sources[1]) return;
+    try {
+      await Promise.all(sources.map(decode));
+    } catch {
+      if (ticket === revision) select(buttons[active]);
+      return;
+    }
+    if (revision !== ticket) return;
+    outgoing?.remove();
+    pair.getAnimations().forEach(a => a.cancel());
+    const direction = Math.sign(index - active);
+    if (direction && animated()) {
+      const old = pair.cloneNode(true) as HTMLElement;
+      old.setAttribute('aria-hidden', 'true');
+      pair.before(old);
+      outgoing = old;
+      const timing = { duration: 260, easing: 'cubic-bezier(.2,.72,.25,1)' };
+      old.animate([{opacity:1}, {opacity:0, transform:'translateX(' + -12 * direction + 'px)'}], timing)
+        .onfinish = () => old.remove();
+      pair.animate([{opacity:0, transform:'translateX(' + 12 * direction + 'px)'}, {opacity:1, transform:'none'}], timing);
+    }
+    ink.src = sources[0];
+    paper.src = sources[1];
+    active = index;
+    box.dataset.scene = scene;
   }
 
-  function setSplit(percent) {
-    currentSplit = Math.max(6, Math.min(94, percent));
-    if (box) box.style.setProperty('--split', `${currentSplit.toFixed(2)}%`);
-    if (handle) handle.setAttribute('aria-valuenow', String(Math.round(currentSplit)));
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    select(button);
+    show(index);
+  }));
+  const refresh = () => show(buttons.findIndex(b => b.ariaPressed === 'true'));
+  addEventListener('moyue:themechange', refresh);
+  refresh();
+
+  let split = 50;
+  let pointer: number | null = null;
+  let lastX = 0;
+  let lastTime = 0;
+  let bounds: DOMRect;
+  let relax = 0;
+
+  function setSplit(value: number) {
+    split = Math.max(6, Math.min(94, value));
+    box.style.setProperty('--split', split + '%');
+    handle.setAttribute('aria-valuenow', String(Math.round(split)));
   }
 
-  function updateFromX(clientX) {
-    if (!box) return;
-    const rect = box.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    setSplit(((clientX - rect.left) / rect.width) * 100);
+  function resetTilt() {
+    box.style.removeProperty('--rx');
+    box.style.removeProperty('--ry');
+    box.style.removeProperty('--shadow-x');
   }
 
-  if (box && handle) {
-    box.addEventListener('pointerdown', (ev) => {
-      dragging = true;
-      box.classList.add('is-dragging');
-      box.setPointerCapture(ev.pointerId);
-      updateFromX(ev.clientX);
-    });
-
-    box.addEventListener('pointermove', (ev) => {
-      if (!dragging) return;
-      updateFromX(ev.clientX);
-    });
-
-    const stop = (ev) => {
-      if (!dragging) return;
-      dragging = false;
-      box.classList.remove('is-dragging');
-      try {
-        box.releasePointerCapture(ev.pointerId);
-      } catch {}
-    };
-
-    box.addEventListener('pointerup', stop);
-    box.addEventListener('pointercancel', stop);
-
-    handle.addEventListener('keydown', (ev) => {
-      const step = ev.shiftKey ? 10 : 3;
-      if (ev.key === 'ArrowLeft') {
-        ev.preventDefault();
-        setSplit(currentSplit - step);
-      } else if (ev.key === 'ArrowRight') {
-        ev.preventDefault();
-        setSplit(currentSplit + step);
-      } else if (ev.key === 'Home') {
-        ev.preventDefault();
-        setSplit(6);
-      } else if (ev.key === 'End') {
-        ev.preventDefault();
-        setSplit(94);
-      }
-    });
+  function drag(event: PointerEvent) {
+    const speed = (event.clientX - lastX) / Math.max(1, event.timeStamp - lastTime);
+    const percent = (event.clientX - bounds.left) / bounds.width * 100;
+    setSplit(Math.abs(speed) < .45 && Math.abs(percent - 50) < 1.6 ? 50 : percent);
+    if (animated()) {
+      handle.style.setProperty('--stretch', String(1 + Math.min(.09, Math.abs(speed) * .055)));
+      handle.style.setProperty('--shine', (split * 1.8 - 135) + 'deg');
+      clearTimeout(relax);
+      relax = window.setTimeout(() => handle.style.removeProperty('--stretch'), 90);
+    }
+    lastX = event.clientX;
+    lastTime = event.timeStamp;
   }
 
-  sceneButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextScene = btn.getAttribute('data-cmp-scene');
-      if (!nextScene || !shotsMap[nextScene]) return;
-      box.dataset.scene = nextScene;
-      sceneButtons.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-      syncComparatorImages();
-    });
+  box.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    resetTilt();
+    pointer = event.pointerId;
+    box.setPointerCapture(pointer);
+    box.classList.add('dragging');
+    bounds = box.getBoundingClientRect();
+    lastX = event.clientX;
+    lastTime = event.timeStamp;
+    drag(event);
   });
 
-  syncComparatorImages();
-  window.addEventListener('moyue:themechange', syncComparatorImages);
+  box.addEventListener('pointermove', event => {
+    if (pointer === event.pointerId) return drag(event);
+    if (pointer !== null || !animated() || !finePointer.matches || event.pointerType !== 'mouse') return;
+    const rect = box.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - .5;
+    const y = (event.clientY - rect.top) / rect.height - .5;
+    box.style.setProperty('--rx', -3 * y + 'deg');
+    box.style.setProperty('--ry', 5 * x + 'deg');
+    box.style.setProperty('--shadow-x', -10 * x + 'px');
+    handle.style.setProperty('--shine', (x * 140 - 45) + 'deg');
+  });
+
+  function stop(event: PointerEvent) {
+    if (event.pointerId !== pointer) return;
+    pointer = null;
+    clearTimeout(relax);
+    box.classList.remove('dragging');
+    handle.style.removeProperty('--stretch');
+  }
+  box.addEventListener('pointerup', stop);
+  box.addEventListener('pointercancel', stop);
+  box.addEventListener('lostpointercapture', stop);
+  box.addEventListener('pointerleave', resetTilt);
+  addEventListener('moyue:themechange', resetTilt);
+  handle.addEventListener('keydown', event => {
+    const step = event.shiftKey ? 10 : 3;
+    switch (event.key) {
+      case 'Home': setSplit(6); break;
+      case 'End': setSplit(94); break;
+      case 'ArrowLeft': case 'ArrowDown': setSplit(split - step); break;
+      case 'ArrowRight': case 'ArrowUp': setSplit(split + step); break;
+      default: return;
+    }
+    event.preventDefault();
+  });
 </script>
 
 <style>
   .stage-outer {
     display: grid;
     justify-items: center;
-    gap: 22px;
+    gap: clamp(24px, 4svh, 42px);
     min-width: 0;
   }
 
-  .stage-backdrop {
-    padding: 5px;
-    background: linear-gradient(125deg, #fffc, #918e83 36%, #fafaf4 65%, #aaa99e);
-    border-radius: calc(var(--radius-device) + 5px);
-    box-shadow: var(--device-shadow), inset 0 0 0 1px #0002;
-  }
-
   .device-comparator {
+    --split: 50%;
     position: relative;
-    width: min(clamp(238px, 33svh, 334px), 72vw);
+    width: min(clamp(240px, 34svh, 342px), 72vw);
     aspect-ratio: 760 / 1536;
     border-radius: var(--radius-device);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--hairline-strong), var(--device-shadow),
+      var(--shadow-x, 0px) 16px 16px -15px #141a1645;
     overflow: hidden;
-    box-shadow: 0 0 0 1px #16191480;
     user-select: none;
-    touch-action: pan-y;
+    -webkit-user-select: none;
+    touch-action: pan-y pinch-zoom;
     cursor: ew-resize;
-    background-color: var(--bg);
+    transform: perspective(1600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 480ms ease-out, box-shadow 480ms ease-out;
   }
 
-  .shot-layer {
+  .device-comparator:hover { transition-duration: 160ms; }
+  .device-comparator.dragging { transition: none; }
+  .pair, .pair img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pair img:last-child { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+
+  .divider {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
-  .shot-paper {
-    clip-path: inset(0 calc(100% - var(--split)) 0 0);
-  }
-
-  .cmp-divider {
-    position: absolute;
+    z-index: 1;
     inset-block: 0;
-    left: var(--split);
+    left: clamp(22px, var(--split), 100% - 22px);
     transform: translateX(-50%);
     width: 44px;
     display: grid;
     place-items: center;
-  }
-
-  .cmp-divider:focus-visible {
     outline: none;
   }
-
-  .cmp-divider:focus-visible .cmp-knob {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .cmp-line {
+  /* 边缘仍留出完整的手柄，分割线始终与截图裁切位置重合。 */
+  .device-comparator::after {
+    content: "";
     position: absolute;
+    left: var(--split);
     inset-block: 0;
-    width: 1.5px;
-    background: #fff;
-    box-shadow: 0 0 0 1px #16191440;
+    width: 1px;
+    pointer-events: none;
+    background: var(--ink);
+    opacity: .32;
   }
+  .divider:focus-visible .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .cmp-knob, .scene-switcher {
+  .knob {
     position: relative;
     z-index: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: var(--radius-pill);
     color: var(--ink);
+    transition: transform 220ms cubic-bezier(.2,.8,.28,1.12);
   }
-
-  .cmp-knob {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    transition: transform var(--motion-fast);
+  .knob > :global(svg) {
+    transition: translate 180ms ease-out;
+    filter: drop-shadow(0 0 2px var(--surface));
   }
-
-  :global(:root[data-mode="paper"]) .is-dragging .cmp-knob {
-    transform: scale(1.1);
+  @media (hover: hover) {
+    :global([data-mode="paper"]) .divider:hover .knob { transform: scale(1.11); }
   }
+  :global([data-mode="paper"]) .dragging .divider .knob {
+    transform: scale(1.22) scaleX(var(--stretch, 1));
+    transition-duration: 100ms;
+  }
+  .dragging .knob > :global(svg:first-of-type) { translate: -2px; }
+  .dragging .knob > :global(svg:last-of-type) { translate: 2px; }
 
   .stage-controls {
     display: grid;
@@ -270,61 +267,25 @@ const initialScene = cmp.scenes[0].id;
     gap: clamp(8px, 1.1vw, 16px);
     align-items: center;
     white-space: nowrap;
-    font-size: 0.79rem;
-    font-weight: 600;
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-weight: 500;
   }
-
-  .stage-controls > span:first-child {
-    text-align: right;
+  .stage-controls > span:first-child { text-align: right; }
+  :global([data-mode="ink"]) .device-comparator {
+    transform: none;
+    box-shadow: 0 0 0 1px var(--hairline-strong);
   }
-
-  .scene-switcher {
-    display: flex;
-    padding: 5px;
-    gap: 3px;
-  }
-
-  .scene-btn {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: inherit;
-    transition: background-color var(--motion-fast), color var(--motion-fast);
-  }
-
-  .scene-btn:hover {
-    background-color: var(--surface-hover);
-  }
-
-  .scene-btn.is-active {
-    background: var(--accent);
-    color: var(--accent-on);
-  }
-
-  :global(:root[data-mode="ink"]) :is(.stage-backdrop, .cmp-knob, .scene-switcher) {
-    border: 1px solid var(--hairline-strong);
-    background: var(--bg);
-    box-shadow: none;
-  }
-
-  :global(:root[data-mode="ink"]) .stage-backdrop {
-    padding: 0;
-    border-radius: var(--radius-device);
-  }
-
-  :global(:root[data-mode="ink"]) .cmp-line {
-    background: var(--ink);
-    box-shadow: none;
-  }
+  :global([data-mode="ink"]) .knob { background: var(--bg); border: 1px solid var(--ink); }
 
   @media (max-width: 760px) {
-    .device-comparator { width: min(72vw, 280px); }
-    .stage-outer { gap: 16px; }
+    .device-comparator { width: min(73vw, 288px); }
+    .stage-outer { gap: 20px; }
   }
-
   @media (max-width: 370px) {
-    .scene-btn { width: 35px; height: 35px; }
-    .stage-controls { font-size: 0.72rem; }
+    .stage-controls { font-size: 12px; gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .device-comparator, .knob { transform: none !important; }
   }
 </style>

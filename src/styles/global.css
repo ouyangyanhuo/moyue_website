@@ -5,6 +5,7 @@
 }
 
 html {
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
   background-color: var(--bg);
   color: var(--ink);
@@ -26,7 +27,7 @@ body {
   background-color: var(--bg);
   color: var(--ink);
   overflow-x: clip;
-  transition: background-color var(--motion-base), color var(--motion-base);
+  isolation: isolate;
 }
 
 img,
@@ -77,9 +78,9 @@ summary:focus-visible,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: 50px;
   padding: 0 26px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
@@ -103,4 +104,126 @@ summary:focus-visible,
 
 :root[data-mode="ink"] .btn-primary:hover {
   transform: none;
+}
+
+body::before, body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: url('/assets/textures/cotton-grain.webp') repeat;
+  opacity: 0.04;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::after {
+  background-image: url('/assets/textures/ink_paper_fibers.webp');
+  opacity: 0;
+}
+:root[data-mode="ink"] body::before { opacity: 0; }
+:root[data-mode="ink"] body::after { opacity: .24; }
+:root[data-scheme="dark"] body::after { filter: brightness(6); }
+:root[data-changing="mode"] body::before, :root[data-changing="mode"] body::after {
+  transition: opacity 360ms;
+}
+
+.btn-primary:active { transform: scale(0.98); }
+
+/* 两处选择器共享同一块移动的选中背景。 */
+.segmented {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.segmented > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: inherit;
+  color: var(--ink-muted);
+  min-width: 44px;
+  height: 44px;
+  transition: color var(--motion-fast);
+}
+
+.segmented > button:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
+
+.selection {
+  position: absolute;
+  z-index: -1;
+  inset: 2px auto 2px 2px;
+  width: calc(100% / var(--count) - 4px);
+  transform: translateX(calc(var(--position, 0) * (100% + 4px)));
+  border-radius: inherit;
+  pointer-events: none;
+  transition: transform 320ms cubic-bezier(.2,.84,.28,1.06), scale 180ms;
+}
+
+.segmented:active .selection { scale: .97; }
+.segmented:has(button:nth-of-type(2)[aria-pressed="true"]) { --position: 1; }
+.segmented:has(button:nth-of-type(3)[aria-pressed="true"]) { --position: 2; }
+.segmented:has(button:nth-of-type(4)[aria-pressed="true"]) { --position: 3; }
+
+:root[data-mode="ink"] .selection { background: var(--ink); }
+:root[data-mode="ink"] .segmented button[aria-pressed="true"] { color: var(--bg); }
+:root[data-mode="ink"] .segmented { outline: 1px solid var(--hairline); }
+
+:root[data-mode="ink"]:not([data-changing]) *,
+:root[data-mode="ink"]:not([data-changing]) *::before,
+:root[data-mode="ink"]:not([data-changing]) *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+:root[data-changing] :is(body, .btn-primary, .segmented, .selection, .gallery-frame, .device-comparator, .header-shell, .hero-icon) {
+  transition: color 220ms, background-color 300ms, border-radius 260ms, box-shadow 220ms, transform 320ms cubic-bezier(.2,.84,.28,1.06);
+}
+
+:root[data-changing="scheme"] body { transition: background-color 220ms, color 220ms; }
+:root[data-reveal]::view-transition-old(root),
+:root[data-reveal]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-reveal]::view-transition-new(root) { animation: daylight 480ms cubic-bezier(.24,.8,.3,1) both; }
+@keyframes daylight {
+  from { clip-path: circle(0 at var(--origin)); }
+  to { clip-path: circle(145vmax at var(--origin)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .btn-primary:hover, .btn-primary:active { transform: none; }
+}
+
+@media (max-width: 760px) {
+  .btn { min-height: 48px; }
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(var(--lift, 8px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes settle {
+  from { opacity: .4; transform: scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-enter][data-mode="paper"]:not([data-changing]) {
+    .hero-icon { animation: settle 420ms ease-out backwards; }
+    .hero-title span { animation: arrive 440ms 40ms ease-out backwards; }
+    .hero-line { --lift: 6px; animation: arrive 420ms 100ms ease-out backwards; }
+    .hero-formats, .hero-actions, .version-link { --lift: 4px; animation: arrive 420ms 140ms ease-out backwards; }
+    .product { --lift: 18px; animation: arrive 640ms 80ms cubic-bezier(.22,1,.36,1) backwards; }
+    .site-header { --lift: 0px; animation: arrive 420ms 180ms ease-out backwards; }
+  }
+}
+
+:root[data-mode="ink"] .segmented:active .selection { scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .segmented:active .selection { scale: 1; }
 }

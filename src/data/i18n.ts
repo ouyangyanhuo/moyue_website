@@ -38,6 +38,8 @@ export interface SiteCopy {
       title: string;
       alt: string;
     }[];
+    previous: string;
+    next: string;
     closeLightbox: string;
   };
   download: {
@@ -66,7 +68,7 @@ export interface SiteCopy {
 export const COPY: Record<Locale, SiteCopy> = {
   'zh-cn': {
     langAttr: 'zh-CN',
-    title: '墨阅 Moyue · 本地阅读与写作',
+    title: '墨阅 Moyue｜本地阅读与写作',
     description:
       '在手机上阅读 Markdown、EPUB、TXT、HTML 与 RSS，也随手写几段。真实纸纹、液态玻璃与 16 阶墨模式，本地存储，开源透明。',
     brandName: '墨阅',
@@ -122,6 +124,8 @@ export const COPY: Record<Locale, SiteCopy> = {
           alt: '墨阅订阅页真机截图',
         },
       ],
+      previous: '上一张',
+      next: '下一张',
       closeLightbox: '关闭预览',
     },
     download: {
@@ -148,7 +152,7 @@ export const COPY: Record<Locale, SiteCopy> = {
   },
   en: {
     langAttr: 'en',
-    title: 'Moyue · Reading and writing on Android',
+    title: 'Moyue — Reading and writing on Android',
     description:
       'Read Markdown, EPUB, TXT, HTML, and RSS on Android, and jot down notes locally. Authentic paper textures, Liquid Glass, and 16-level Ink Mode.',
     brandName: 'Moyue',
@@ -204,6 +208,8 @@ export const COPY: Record<Locale, SiteCopy> = {
           alt: 'Moyue RSS Feeds device screenshot',
         },
       ],
+      previous: 'Previous screenshot',
+      next: 'Next screenshot',
       closeLightbox: 'Close preview',
     },
     download: {

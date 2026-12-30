@@ -57,6 +57,12 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
 
         root.setAttribute('data-mode', mode);
         root.setAttribute('data-scheme', scheme);
+        if (mode === 'paper' && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          root.setAttribute('data-enter', '');
+          window.addEventListener('DOMContentLoaded', function () {
+            setTimeout(function () { root.removeAttribute('data-enter'); }, 750);
+          });
+        }
 
         var bgMap = {
           'paper-light': '#f3f4ef',
