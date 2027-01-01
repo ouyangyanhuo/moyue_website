@@ -44,16 +44,18 @@ const release = await getLatestRelease();
               <Icon name="github" size={22} />
             </a>
           </div>
-          <p class="download-hint" role="status" hidden>
-            {copy.download.stalled}{' '}
-            <a href={`${GITHUB_URL}/releases/latest`} target="_blank" rel="noopener noreferrer">
-              {copy.download.openRelease}
+          <div class="hero-meta">
+            <p class="download-hint" role="status" hidden>
+              {copy.download.stalled}{' '}
+              <a href={`${GITHUB_URL}/releases/latest`} target="_blank" rel="noopener noreferrer">
+                {copy.download.openRelease}
+              </a>
+            </p>
+            <a class="version-link tabular" href="#download">
+              <span data-release-version>{release.tagName}</span>
+              <Icon name="more" size={15} />
             </a>
-          </p>
-          <a class="version-link tabular" href="#download">
-            <span data-release-version>{release.tagName}</span>
-            <Icon name="more" size={15} />
-          </a>
+          </div>
         </div>
         <div class="product"><RealComparator copy={copy} /></div>
       </div>
@@ -133,11 +135,43 @@ const release = await getLatestRelease();
   import { animated, finePointer, reduced } from '../lib/motion';
 
   const downloadHint = document.querySelector<HTMLElement>('.download-hint')!;
-  document.querySelectorAll('a[data-release-link]:not([data-release-link="checksums"])').forEach(link => {
-    link.addEventListener('click', () => {
-      const row = link.closest('.hero-actions') ?? link;
-      row.after(downloadHint);
-      downloadHint.hidden = false;
+  const heroMeta = document.querySelector<HTMLElement>('.hero-meta')!;
+  const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+  let pending: AbortController | undefined;
+
+  document.querySelectorAll<HTMLAnchorElement>('a[data-release-link]:not([data-release-link="checksums"])').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (link.hasAttribute('aria-busy')) {
+        event.preventDefault();
+        return;
+      }
+
+      pending?.abort();
+      pending = new AbortController();
+      const { signal } = pending;
+      link.setAttribute('aria-busy', 'true');
+
+      function finish() {
+        pending?.abort();
+        pending = undefined;
+        if (link.closest('.hero-actions')) heroMeta.prepend(downloadHint);
+        else link.after(downloadHint);
+        downloadHint.hidden = false;
+      }
+
+      // GitHub 跨域下载没有启动回调。浏览器接管导航或切出页面时结束等待。
+      navigation?.addEventListener('navigateerror', finish, { signal });
+      window.addEventListener('blur', finish, { signal });
+      window.addEventListener('pagehide', finish, { signal });
+      document.addEventListener('visibilitychange', finish, { signal });
+
+      // 浏览器静默下载时可能没有任何事件，超时后仍提供备用入口。
+      const timeout = window.setTimeout(finish, 5000);
+      signal.addEventListener('abort', () => {
+        clearTimeout(timeout);
+        link.removeAttribute('aria-busy');
+      });
     });
   });
 
@@ -307,6 +341,8 @@ const release = await getLatestRelease();
   }
   .hero-actions, .version-link, .repo-link { display: flex; align-items: center; }
   .hero-actions { margin-top: 38px; gap: 10px; }
+  /* 桌面端按原有版本行的高度居中，展开提示时只把版本号向下推。 */
+  .hero-meta { height: 44px; }
   .repo-link {
     width: 48px;
     height: 48px;
@@ -326,7 +362,7 @@ const release = await getLatestRelease();
 
   @media (max-width: 760px) {
     .hero { padding: 124px 0 38px; }
-    .hero-layout { grid-template-columns: minmax(0,1fr); gap: 26px; }
+    .hero-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: max-content 1fr; gap: 26px; }
     .hero-head { padding: 0; text-align: center; }
     .hero-title, .hero-formats, .hero-actions { justify-content: center; }
     .hero-title { font-size: 50px; gap: 14px; }
@@ -334,6 +370,7 @@ const release = await getLatestRelease();
     .hero-line { font-size: 19px; margin: 20px 0 8px; }
     .hero-formats { font-size: 12px; gap: 12px; }
     .hero-actions { margin-top: 24px; }
+    .hero-meta { height: auto; }
     .version-link { margin-inline: auto; }
   }
   @media (max-width: 560px) {
@@ -371,10 +408,10 @@ const release = await getLatestRelease();
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
   }
 
   .download-file-note {
+    margin-top: 12px;
     display: inline-flex;
     gap: 14px;
     font-family: var(--font-mono);
@@ -382,15 +419,39 @@ const release = await getLatestRelease();
     color: var(--ink-muted);
   }
 
+  .btn[data-release-link] { transform: none; }
+  .btn[aria-busy] :global(svg) { display: none; }
+  .more-row[aria-busy] .more-size { position: relative; color: transparent; }
+  .btn[aria-busy]::before,
+  .more-row[aria-busy] .more-size::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: download-spin 750ms linear infinite;
+  }
+  .more-row[aria-busy] .more-size::before {
+    position: absolute;
+    right: 0;
+    top: calc(50% - 9px);
+    color: var(--accent);
+  }
+  @keyframes download-spin { to { transform: rotate(1turn); } }
+
   .download-hint {
     margin: 0;
+    padding-top: 12px;
     color: var(--ink-muted);
     font-size: 0.84rem;
     line-height: 1.6;
-    --lift: 4px;
-    animation: arrive 200ms ease-out;
+    animation: download-reveal var(--motion-base);
   }
-  .hero-actions + .download-hint { padding-top: 12px; }
+  @keyframes download-reveal {
+    from { max-height: 0; padding-block: 0; opacity: 0; overflow: clip; }
+    to { max-height: 5em; opacity: 1; overflow: clip; }
+  }
   .more-list .download-hint { padding: 10px 4px; }
   .download-hint a {
     color: var(--accent);
