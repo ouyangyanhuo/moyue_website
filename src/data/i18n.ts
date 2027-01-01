@@ -46,6 +46,8 @@ export interface SiteCopy {
     title: string;
     requirement: string;
     primaryCta: string;
+    stalled: string;
+    openRelease: string;
     moreSummary: string;
     builds: {
       key: 'universal' | 'armv7' | 'x86_64';
@@ -132,6 +134,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       title: '下载墨阅',
       requirement: 'Android 7.0+',
       primaryCta: 'arm64-v8a APK',
+      stalled: '下载迟迟没开始？',
+      openRelease: '前往 GitHub Releases',
       moreSummary: '其他架构与校验文件',
       builds: [
         { key: 'universal', label: 'universal', note: '通用包，包含全部架构' },
@@ -216,6 +220,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       title: 'Get Moyue',
       requirement: 'Android 7.0+',
       primaryCta: 'arm64-v8a APK',
+      stalled: 'Download not starting?',
+      openRelease: 'Try GitHub Releases',
       moreSummary: 'Other builds and checksums',
       builds: [
         { key: 'universal', label: 'universal', note: 'All ABIs included' },

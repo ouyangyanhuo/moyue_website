@@ -44,6 +44,12 @@ const release = await getLatestRelease();
               <Icon name="github" size={22} />
             </a>
           </div>
+          <p class="download-hint" role="status" hidden>
+            {copy.download.stalled}{' '}
+            <a href={`${GITHUB_URL}/releases/latest`} target="_blank" rel="noopener noreferrer">
+              {copy.download.openRelease}
+            </a>
+          </p>
           <a class="version-link tabular" href="#download">
             <span data-release-version>{release.tagName}</span>
             <Icon name="more" size={15} />
@@ -125,6 +131,15 @@ const release = await getLatestRelease();
 
 <script>
   import { animated, finePointer, reduced } from '../lib/motion';
+
+  const downloadHint = document.querySelector<HTMLElement>('.download-hint')!;
+  document.querySelectorAll('a[data-release-link]:not([data-release-link="checksums"])').forEach(link => {
+    link.addEventListener('click', () => {
+      const row = link.closest('.hero-actions') ?? link;
+      row.after(downloadHint);
+      downloadHint.hidden = false;
+    });
+  });
 
   const hero = document.querySelector<HTMLElement>('.hero')!;
   const light = document.querySelector<HTMLElement>('.daylight')!;
@@ -366,6 +381,24 @@ const release = await getLatestRelease();
     font-size: 0.8rem;
     color: var(--ink-muted);
   }
+
+  .download-hint {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.84rem;
+    line-height: 1.6;
+    --lift: 4px;
+    animation: arrive 200ms ease-out;
+  }
+  .hero-actions + .download-hint { padding-top: 12px; }
+  .more-list .download-hint { padding: 10px 4px; }
+  .download-hint a {
+    color: var(--accent);
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .download-hint a:hover { color: var(--accent-hover); }
 
   .more-builds {
     margin-top: 28px;
